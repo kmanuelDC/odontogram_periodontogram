@@ -275,6 +275,21 @@ describe("finding picker", () => {
 		});
 	});
 
+	it("starts with no finding chosen, so a stray click records nothing", () => {
+		const { getByRole, queryByRole, onChange, pick } = setup();
+		fireEvent.click(getByRole("button", { name: "Diente 16, corona" }));
+		expect(
+			getByRole("button", { name: "Hallazgo Elegir hallazgo" }),
+		).toBeInTheDocument();
+		expect(queryByRole("group", { name: "Estado" })).toBeNull();
+		const add = getByRole("button", { name: "Registrar hallazgo" });
+		expect(add).toBeDisabled();
+		fireEvent.click(add);
+		expect(onChange).not.toHaveBeenCalled();
+		pick("Diastema");
+		expect(add).toBeEnabled();
+	});
+
 	it("lists findings with their symbol, grouped, and only whole-tooth ones on the crown", () => {
 		const { getByRole, queryByRole } = setup();
 		fireEvent.click(getByRole("button", { name: "Diente 16, corona" }));

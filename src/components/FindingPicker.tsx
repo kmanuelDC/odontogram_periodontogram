@@ -211,18 +211,21 @@ function PickerForm({
 	codes: readonly FindingCode[];
 	onAdd: (finding: Finding) => void;
 }) {
-	const [chosen, setCode] = useState<FindingCode>(codes[0]);
-	// After an add the chosen finding may no longer fit: fall back to the first.
-	const code = codes.includes(chosen) ? chosen : codes[0];
+	// Nothing is chosen at first, so a stray click cannot record a finding.
+	const [chosen, setCode] = useState<FindingCode | null>(null);
+	// After an add the chosen finding may no longer fit: back to nothing chosen.
+	const code = chosen !== null && codes.includes(chosen) ? chosen : null;
 	const [sigla, setSigla] = useState("");
 	const [state, setState] = useState<FindingState>("bad");
 	const [to, setTo] = useState("");
 	const [direction, setDirection] = useState<"mesial" | "distal">("mesial");
 	const [location, setLocation] = useState<"crown" | "root">("crown");
 	const [error, setError] = useState("");
-	const def = FINDINGS[code];
+	// The fields below only show once a finding is chosen; until then they describe the first.
+	const shown = code ?? codes[0];
+	const def = FINDINGS[shown];
 	const span = SPAN_KINDS.includes(def.kind);
-	const teeth = span ? reachableTeeth(chart, fdi, code) : [];
+	const teeth = span ? reachableTeeth(chart, fdi, shown) : [];
 	const end = teeth.includes(Number(to)) ? to : "";
 	// Errors sit under the field they belong to ("Hasta la pieza"), else under the form.
 	const errorText = (
@@ -240,6 +243,9 @@ function PickerForm({
 			location,
 		});
 	const add = () => {
+		if (code === null) {
+			return;
+		}
 		try {
 			onAdd(build(code));
 			setError("");
@@ -263,12 +269,74 @@ function PickerForm({
 					setError("");
 				}}
 			/>
-			{"siglas" in def && def.siglas.length > 1 ? (
+			{code === null ? null : (
+				<FindingFields
+					id={id}
+					code={code}
+					sigla={[sigla, setSigla]}
+					state={[state, setState]}
+					direction={[direction, setDirection]}
+					location={[location, setLocation]}
+					end={
+						span
+							? {
+									teeth,
+									value: end,
+									onChange: setTo,
+									error: error ? errorText : null,
+								}
+							: null
+					}
+				/>
+			)}
+			<button
+				type="button"
+				className="odp-btn odp-btn-primary odp-picker-add"
+				disabled={code === null}
+				onClick={add}
+			>
+				Registrar hallazgo
+			</button>
+			{error && !span ? errorText : null}
+		</div>
+	);
+}
+
+type Pair<T> = readonly [T, (value: T) => void];
+
+/** Fields that depend on the chosen finding: sigla, state, end tooth, direction, location. */
+function FindingFields({
+	id,
+	code,
+	sigla: [sigla, setSigla],
+	state: [state, setState],
+	direction: [direction, setDirection],
+	location: [location, setLocation],
+	end,
+}: {
+	id: string;
+	code: FindingCode;
+	sigla: Pair<string>;
+	state: Pair<FindingState>;
+	direction: Pair<"mesial" | "distal">;
+	location: Pair<"crown" | "root">;
+	end: {
+		teeth: readonly number[];
+		value: string;
+		onChange: (value: string) => void;
+		error: ReactElement | null;
+	} | null;
+}) {
+	const def: FindingDef = FINDINGS[code];
+	const siglas = def.siglas ?? [];
+	return (
+		<>
+			{siglas.length > 1 ? (
 				<Segmented
 					legend="Sigla"
 					name={`${id}-sigla`}
-					value={sigla || def.siglas[0]}
-					options={def.siglas.map((s) => [
+					value={sigla || siglas[0]}
+					options={siglas.map((s) => [
 						s,
 						<Fragment key={s}>
 							<b>{s}</b>
@@ -276,7 +344,7 @@ function PickerForm({
 						</Fragment>,
 					])}
 					grid={true}
-					onChange={(s) => setSigla(s === def.siglas[0] ? "" : s)}
+					onChange={(s) => setSigla(s === siglas[0] ? "" : s)}
 				/>
 			) : null}
 			{"state" in def ? null : (
@@ -292,15 +360,7 @@ function PickerForm({
 					dots={true}
 				/>
 			)}
-			{span ? (
-				<ToothField
-					id={`${id}-to`}
-					teeth={teeth}
-					value={end}
-					onChange={setTo}
-					error={error ? errorText : null}
-				/>
-			) : null}
+			{end ? <ToothField id={`${id}-to`} {...end} /> : null}
 			{code === "migrated" ? (
 				<Segmented
 					legend="Dirección"
@@ -325,15 +385,7 @@ function PickerForm({
 					onChange={(l) => setLocation(l as "crown" | "root")}
 				/>
 			) : null}
-			<button
-				type="button"
-				className="odp-btn odp-btn-primary odp-picker-add"
-				onClick={add}
-			>
-				Registrar hallazgo
-			</button>
-			{error && !span ? errorText : null}
-		</div>
+		</>
 	);
 }
 
@@ -516,12 +568,12 @@ function FindingSelect({
 	id: string;
 	fdi: number;
 	codes: readonly FindingCode[];
-	value: FindingCode;
+	value: FindingCode | null;
 	build: (c: FindingCode) => Finding;
 	onChange: (c: FindingCode) => void;
 }) {
 	const [open, setOpen] = useState(false);
-	const [active, setActive] = useState(value);
+	const [active, setActive] = useState<FindingCode>(value ?? codes[0]);
 	const [query, setQuery] = useState("");
 	const button = useRef<HTMLButtonElement>(null);
 	const search = useRef<HTMLInputElement>(null);
@@ -550,12 +602,12 @@ function FindingSelect({
 	/** Typing highlights the first match, so Enter picks it. */
 	const filter = (text: string) => {
 		setQuery(text);
-		setActive(groupsFor(text)[0]?.[1][0] ?? value);
+		setActive(groupsFor(text)[0]?.[1][0] ?? value ?? codes[0]);
 	};
 	const show = (text = "") => {
 		filter(text);
 		if (!text) {
-			setActive(value);
+			setActive(value ?? groupsFor("")[0][1][0]);
 		}
 		setOpen(true);
 	};
@@ -620,8 +672,14 @@ function FindingSelect({
 					}
 				}}
 			>
-				<FindingIcon fdi={fdi} finding={build(value)} size={22} />
-				<span>{FINDINGS[value].name}</span>
+				{value === null ? (
+					<span className="odp-fselect-placeholder">Elegir hallazgo</span>
+				) : (
+					<>
+						<FindingIcon fdi={fdi} finding={build(value)} size={22} />
+						<span>{FINDINGS[value].name}</span>
+					</>
+				)}
 			</button>
 			{open ? (
 				<div

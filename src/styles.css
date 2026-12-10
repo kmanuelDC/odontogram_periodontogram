@@ -594,6 +594,10 @@
 	cursor: pointer;
 }
 
+.odp-fselect-placeholder {
+	color: var(--odp-text-muted);
+}
+
 .odp-fselect-button:hover {
 	border-color: var(--odp-text-muted);
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 — 2026-12-09
+
+### Cambiado
+
+- La ventana de hallazgos se abre sin hallazgo elegido: el selector dice «Elegir hallazgo», «Registrar hallazgo» queda deshabilitado y la sigla, el estado y los demás campos aparecen al elegir uno. Antes venía elegido el primero de la lista (en la corona, «Corona definitiva», estado malo) y un clic de más registraba un hallazgo falso. Tras registrar, si el hallazgo elegido ya no cabe en la zona, se vuelve a «sin elegir» en lugar de pasar al primero.
+
 ## 0.2.2 — 2026-11-25
 
 ### Añadido
