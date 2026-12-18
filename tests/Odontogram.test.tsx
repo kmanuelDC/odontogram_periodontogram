@@ -290,6 +290,30 @@ describe("finding picker", () => {
 		expect(add).toBeEnabled();
 	});
 
+	it("asks for the state instead of assuming a bad one", () => {
+		const { getByRole, queryByRole, onChange, pick } = setup();
+		fireEvent.click(getByRole("button", { name: "Diente 16, corona" }));
+		pick("Implante dental");
+		expect(getByRole("radio", { name: "Malo" })).not.toBeChecked();
+		expect(getByRole("radio", { name: "Bueno" })).not.toBeChecked();
+		const add = getByRole("button", { name: "Registrar hallazgo" });
+		fireEvent.click(add);
+		expect(onChange).not.toHaveBeenCalled();
+		expect(getByRole("alert").textContent).toBe(
+			"Implante dental: elige el estado, malo o bueno",
+		);
+		fireEvent.click(getByRole("radio", { name: "Bueno" }));
+		expect(queryByRole("alert")).toBeNull();
+		// Another finding starts over: the state is not carried along.
+		pick("Corona definitiva");
+		expect(getByRole("radio", { name: "Bueno" })).not.toBeChecked();
+		fireEvent.click(getByRole("radio", { name: "Bueno" }));
+		fireEvent.click(add);
+		expect(onChange).toHaveBeenCalledWith({
+			16: [{ code: "crown", state: "good" }],
+		});
+	});
+
 	it("lists findings with their symbol, grouped, and only whole-tooth ones on the crown", () => {
 		const { getByRole, queryByRole } = setup();
 		fireEvent.click(getByRole("button", { name: "Diente 16, corona" }));
@@ -434,6 +458,7 @@ describe("finding picker", () => {
 		});
 		fireEvent.click(getByRole("button", { name: "Diente 16, corona" }));
 		pick("Prótesis removible");
+		fireEvent.click(getByRole("radio", { name: "Bueno" }));
 		fireEvent.click(getByRole("button", { name: "Registrar hallazgo" }));
 		expect(getByRole("alert").textContent).toBe(
 			"Prótesis removible: elige hasta qué pieza llega",

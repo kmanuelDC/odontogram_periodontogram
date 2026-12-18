@@ -216,7 +216,9 @@ function PickerForm({
 	// After an add the chosen finding may no longer fit: back to nothing chosen.
 	const code = chosen !== null && codes.includes(chosen) ? chosen : null;
 	const [sigla, setSigla] = useState("");
-	const [state, setState] = useState<FindingState>("bad");
+	// Nothing preselected: a finding in bad state is never recorded without choosing it.
+	const [state, setState] = useState<FindingState | null>(null);
+	const [stateError, setStateError] = useState("");
 	const [to, setTo] = useState("");
 	const [direction, setDirection] = useState<"mesial" | "distal">("mesial");
 	const [location, setLocation] = useState<"crown" | "root">("crown");
@@ -236,7 +238,7 @@ function PickerForm({
 
 	const build = (c: FindingCode) =>
 		buildFinding(c, c === chosen ? sigla : "", {
-			state,
+			state: state ?? "bad",
 			surface,
 			to: end,
 			direction,
@@ -246,8 +248,13 @@ function PickerForm({
 		if (code === null) {
 			return;
 		}
+		if (state === null && !("state" in def)) {
+			setStateError(`${def.name}: elige el estado, malo o bueno`);
+			return;
+		}
 		try {
 			onAdd(build(code));
+			setState(null);
 			setError("");
 		} catch (e) {
 			setError((e as Error).message);
@@ -266,6 +273,8 @@ function PickerForm({
 					setCode(c);
 					setSigla("");
 					setTo("");
+					setState(null);
+					setStateError("");
 					setError("");
 				}}
 			/>
@@ -274,7 +283,14 @@ function PickerForm({
 					id={id}
 					code={code}
 					sigla={[sigla, setSigla]}
-					state={[state, setState]}
+					state={[
+						state,
+						(s) => {
+							setState(s);
+							setStateError("");
+						},
+					]}
+					stateError={stateError}
 					direction={[direction, setDirection]}
 					location={[location, setLocation]}
 					end={
@@ -310,6 +326,7 @@ function FindingFields({
 	code,
 	sigla: [sigla, setSigla],
 	state: [state, setState],
+	stateError,
 	direction: [direction, setDirection],
 	location: [location, setLocation],
 	end,
@@ -317,7 +334,8 @@ function FindingFields({
 	id: string;
 	code: FindingCode;
 	sigla: Pair<string>;
-	state: Pair<FindingState>;
+	state: readonly [FindingState | null, (value: FindingState) => void];
+	stateError: string;
 	direction: Pair<"mesial" | "distal">;
 	location: Pair<"crown" | "root">;
 	end: {
@@ -358,6 +376,7 @@ function FindingFields({
 					]}
 					onChange={(s) => setState(s as FindingState)}
 					dots={true}
+					error={stateError}
 				/>
 			)}
 			{end ? <ToothField id={`${id}-to`} {...end} /> : null}
@@ -507,19 +526,22 @@ function Segmented({
 	onChange,
 	dots = false,
 	grid = false,
+	error = "",
 }: {
 	legend: string;
 	name: string;
-	value: string;
+	value: string | null;
 	options: readonly (readonly [string, ReactNode])[];
 	onChange: (value: string) => void;
 	dots?: boolean;
 	/** Two columns of code + meaning, for long lists like the crown siglas. */
 	grid?: boolean;
+	error?: string;
 }) {
 	return (
 		<fieldset
 			className={`odp-picker-field odp-seg${grid ? " odp-seg-grid" : ""}`}
+			aria-describedby={error ? `${name}-error` : undefined}
 		>
 			<legend>{legend}</legend>
 			<div>
@@ -536,6 +558,11 @@ function Segmented({
 					</label>
 				))}
 			</div>
+			{error ? (
+				<p id={`${name}-error`} role="alert" className="odp-picker-error">
+					{error}
+				</p>
+			) : null}
 		</fieldset>
 	);
 }

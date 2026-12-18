@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 — 2026-12-18
+
+### Cambiado
+
+- El estado (malo o bueno) ya no viene marcado en la ventana de hallazgos: hay que elegirlo y, si falta, «Registrar hallazgo» lo pide junto al campo. Se vuelve a pedir al cambiar de hallazgo y después de registrar. Antes venía «Malo» y se podía registrar una prótesis en mal estado sin haberlo elegido. No cambia `Finding` ni lo ya guardado.
+
 ## 0.2.3 — 2026-12-09
 
 ### Cambiado

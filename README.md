@@ -35,7 +35,7 @@ export function Ficha() {
 }
 ```
 
-Con `onChange`, un clic (o Enter) sobre una cara del círculo, la corona o la raíz abre una ventana flotante para elegir el hallazgo, su sigla (con su significado) y su estado. La lista se puede filtrar escribiendo el nombre o la sigla, y solo muestra los hallazgos compatibles con la ficha: no ofrece corona en una pieza ausente ni repite lo ya registrado. En "Hasta la pieza" solo aparecen las piezas posibles. La ventana también lista los hallazgos del diente para quitarlos. Desde la corona o la raíz solo se ofrecen hallazgos del diente entero; las caries y restauraciones se marcan desde una cara del círculo. Escape o × la cierran.
+Con `onChange`, un clic (o Enter) sobre una cara del círculo, la corona o la raíz abre una ventana flotante para elegir el hallazgo, su sigla (con su significado) y su estado, que no viene marcado. La lista se puede filtrar escribiendo el nombre o la sigla, y solo muestra los hallazgos compatibles con la ficha: no ofrece corona en una pieza ausente ni repite lo ya registrado. En "Hasta la pieza" solo aparecen las piezas posibles. La ventana también lista los hallazgos del diente para quitarlos. Desde la corona o la raíz solo se ofrecen hallazgos del diente entero; las caries y restauraciones se marcan desde una cara del círculo. Escape o × la cierran.
 
 Si prefieres tu propio menú, no pases `onChange`: usa `selection` / `onSelectionChange` y arma el nuevo `value` con `addFinding` / `removeFinding`. `<FindingPicker>` también se exporta suelto; pásale `chart={value}` para que aplique las reglas de toda la ficha. `SIGLA_NAMES` da el significado de cada sigla.
 
