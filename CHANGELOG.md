@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.5 — 2026-12-19
+
+### Cambiado
+
+- La sigla ya no viene marcada cuando un hallazgo tiene varias: hay que elegirla y, si falta, «Registrar hallazgo» la pide junto al campo. Se vuelve a pedir al cambiar de hallazgo y después de registrar. Antes la caries venía como «MB Mancha blanca» sin haberlo elegido. No cambia `Finding` ni lo ya guardado.
+
 ## 0.2.4 — 2026-12-18
 
 ### Cambiado

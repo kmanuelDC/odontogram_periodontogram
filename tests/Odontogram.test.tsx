@@ -269,6 +269,13 @@ describe("finding picker", () => {
 		fireEvent.click(getByRole("button", { name: "Diente 16, mesial" }));
 		getByRole("dialog", { name: "Hallazgos: diente 16, mesial" });
 		pick("Caries");
+		// No sigla is assumed: "MB Mancha blanca" has to be chosen.
+		const sigla = getByRole("radio", { name: /^MB/ });
+		expect(sigla).not.toBeChecked();
+		fireEvent.click(getByRole("button", { name: "Registrar hallazgo" }));
+		expect(onChange).not.toHaveBeenCalled();
+		expect(getByRole("alert").textContent).toBe("Caries: elige la sigla");
+		fireEvent.click(sigla);
 		fireEvent.click(getByRole("button", { name: "Registrar hallazgo" }));
 		expect(onChange).toHaveBeenCalledWith({
 			16: [{ code: "caries", surfaces: ["M"] }],
@@ -308,6 +315,7 @@ describe("finding picker", () => {
 		pick("Corona definitiva");
 		expect(getByRole("radio", { name: "Bueno" })).not.toBeChecked();
 		fireEvent.click(getByRole("radio", { name: "Bueno" }));
+		fireEvent.click(getByRole("radio", { name: /^CM / }));
 		fireEvent.click(add);
 		expect(onChange).toHaveBeenCalledWith({
 			16: [{ code: "crown", state: "good" }],

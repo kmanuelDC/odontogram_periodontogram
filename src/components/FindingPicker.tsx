@@ -79,10 +79,11 @@ function buildFinding(
 		location: "crown" | "root";
 	},
 ): Finding {
-	const d = FINDINGS[code];
+	const d: FindingDef = FINDINGS[code];
 	return {
 		code,
-		...(sigla ? { sigla } : {}),
+		// The first sigla is the default one: it is saved by leaving it out.
+		...(sigla && sigla !== d.siglas?.[0] ? { sigla } : {}),
 		...("state" in d ? {} : { state: form.state }),
 		...(SURFACE_KINDS.includes(d.kind)
 			? { surfaces: [form.surface ?? "O"] }
@@ -215,7 +216,9 @@ function PickerForm({
 	const [chosen, setCode] = useState<FindingCode | null>(null);
 	// After an add the chosen finding may no longer fit: back to nothing chosen.
 	const code = chosen !== null && codes.includes(chosen) ? chosen : null;
+	// Nothing preselected either: caries is not "Mancha blanca" until someone says so.
 	const [sigla, setSigla] = useState("");
+	const [siglaError, setSiglaError] = useState("");
 	// Nothing preselected: a finding in bad state is never recorded without choosing it.
 	const [state, setState] = useState<FindingState | null>(null);
 	const [stateError, setStateError] = useState("");
@@ -225,7 +228,7 @@ function PickerForm({
 	const [error, setError] = useState("");
 	// The fields below only show once a finding is chosen; until then they describe the first.
 	const shown = code ?? codes[0];
-	const def = FINDINGS[shown];
+	const def: FindingDef = FINDINGS[shown];
 	const span = SPAN_KINDS.includes(def.kind);
 	const teeth = span ? reachableTeeth(chart, fdi, shown) : [];
 	const end = teeth.includes(Number(to)) ? to : "";
@@ -248,12 +251,20 @@ function PickerForm({
 		if (code === null) {
 			return;
 		}
-		if (state === null && !("state" in def)) {
+		const needsSigla = !sigla && (def.siglas?.length ?? 0) > 1;
+		const needsState = state === null && !("state" in def);
+		if (needsSigla) {
+			setSiglaError(`${def.name}: elige la sigla`);
+		}
+		if (needsState) {
 			setStateError(`${def.name}: elige el estado, malo o bueno`);
+		}
+		if (needsSigla || needsState) {
 			return;
 		}
 		try {
 			onAdd(build(code));
+			setSigla("");
 			setState(null);
 			setError("");
 		} catch (e) {
@@ -272,6 +283,7 @@ function PickerForm({
 				onChange={(c) => {
 					setCode(c);
 					setSigla("");
+					setSiglaError("");
 					setTo("");
 					setState(null);
 					setStateError("");
@@ -282,7 +294,14 @@ function PickerForm({
 				<FindingFields
 					id={id}
 					code={code}
-					sigla={[sigla, setSigla]}
+					sigla={[
+						sigla,
+						(s) => {
+							setSigla(s);
+							setSiglaError("");
+						},
+					]}
+					siglaError={siglaError}
 					state={[
 						state,
 						(s) => {
@@ -325,6 +344,7 @@ function FindingFields({
 	id,
 	code,
 	sigla: [sigla, setSigla],
+	siglaError,
 	state: [state, setState],
 	stateError,
 	direction: [direction, setDirection],
@@ -334,6 +354,7 @@ function FindingFields({
 	id: string;
 	code: FindingCode;
 	sigla: Pair<string>;
+	siglaError: string;
 	state: readonly [FindingState | null, (value: FindingState) => void];
 	stateError: string;
 	direction: Pair<"mesial" | "distal">;
@@ -353,7 +374,7 @@ function FindingFields({
 				<Segmented
 					legend="Sigla"
 					name={`${id}-sigla`}
-					value={sigla || siglas[0]}
+					value={sigla}
 					options={siglas.map((s) => [
 						s,
 						<Fragment key={s}>
@@ -362,7 +383,8 @@ function FindingFields({
 						</Fragment>,
 					])}
 					grid={true}
-					onChange={(s) => setSigla(s === siglas[0] ? "" : s)}
+					onChange={setSigla}
+					error={siglaError}
 				/>
 			) : null}
 			{"state" in def ? null : (
